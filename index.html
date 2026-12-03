@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Report a player · Arabic Domino</title>
+<style>
+  :root { --bg:#10261b; --card:#173626; --gold:#e0b45a; --text:#f4efe2; --muted:#b9c7bb; --danger:#e26d5c; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Cairo,Tahoma,sans-serif;
+         background:var(--bg); color:var(--text); line-height:1.55; }
+  main { max-width:620px; margin:0 auto; padding:24px 16px 48px; }
+  h1 { font-size:1.6rem; margin:0 0 4px; color:var(--gold); }
+  p.lead { color:var(--muted); margin:0 0 20px; }
+  form, .panel { background:var(--card); border-radius:14px; padding:18px; margin-bottom:16px; }
+  label { display:block; margin:14px 0 6px; font-weight:600; }
+  input, select, textarea { width:100%; padding:11px 12px; border-radius:9px; border:1px solid #2f5a42;
+         background:#0e2218; color:var(--text); font:inherit; }
+  textarea { min-height:130px; resize:vertical; }
+  button { margin-top:18px; width:100%; padding:13px; border:0; border-radius:10px; font:inherit; font-weight:700;
+           background:var(--gold); color:#2a1d05; cursor:pointer; }
+  button:disabled { opacity:.6; cursor:default; }
+  .hint { color:var(--muted); font-size:.9rem; }
+  .ok { color:#7fd69a; font-weight:600; } .err { color:var(--danger); font-weight:600; }
+  [hidden] { display:none !important; }
+  .lang { text-align:end; } .lang a { color:var(--gold); cursor:pointer; text-decoration:underline; }
+  ul { padding-inline-start:20px; margin:8px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <p class="lang"><a id="langToggle" role="button" tabindex="0"></a></p>
+  <h1 data-i18n="title"></h1>
+  <p class="lead" data-i18n="lead"></p>
+
+  <form id="form" novalidate>
+    <label for="reported_name" data-i18n="reportedName"></label>
+    <input id="reported_name" name="reported_name" maxlength="100" required>
+
+    <label for="reported_id" data-i18n="reportedId"></label>
+    <input id="reported_id" name="reported_id" maxlength="100">
+
+    <label for="room" data-i18n="room"></label>
+    <input id="room" name="room" maxlength="100">
+
+    <label for="code" data-i18n="code"></label>
+    <input id="code" name="code" maxlength="100">
+
+    <label for="category" data-i18n="category"></label>
+    <select id="category" name="category" required></select>
+
+    <label for="details" data-i18n="details"></label>
+    <textarea id="details" name="details" maxlength="2000" required></textarea>
+
+    <label for="reporter" data-i18n="reporter"></label>
+    <input id="reporter" name="reporter" maxlength="100">
+    <p class="hint" data-i18n="reporterHint"></p>
+
+    <input type="text" name="website" id="website" tabindex="-1" autocomplete="off" hidden>
+    <button id="submit" type="submit" data-i18n="submit"></button>
+    <p id="status" role="status"></p>
+  </form>
+
+  <div class="panel">
+    <strong data-i18n="whatHappensTitle"></strong>
+    <ul>
+      <li data-i18n="step1"></li>
+      <li data-i18n="step2"></li>
+      <li data-i18n="step3"></li>
+    </ul>
+    <p class="hint" data-i18n="urgent"></p>
+  </div>
+</main>
+
+<script>
+  // ---- Configure before deploying -------------------------------------------------------------
+  // Option A (recommended): a form-handling endpoint that forwards submissions to your inbox,
+  //   e.g. a Formspree form: "https://formspree.io/f/xxxxxxxx". Submissions are POSTed as JSON.
+  // Option B: leave ENDPOINT empty and set EMAIL; the page then opens the visitor's mail app with the
+  //   report prefilled (this requires a mail app to be set up on the device).
+  const CONFIG = {
+    ENDPOINT: "",
+    EMAIL: "support@example.com"
+  };
+  // ---------------------------------------------------------------------------------------------
+
+  const T = {
+    en: {
+      dir: "ltr", toggle: "العربية",
+      title: "Report a player", lead: "Tell us about abusive behaviour, offensive names or rooms, or cheating in Arabic Domino.",
+      reportedName: "Reported player or room host", reportedId: "Player ID (filled in by the app)",
+      room: "Room name", code: "Room code", category: "What happened?",
+      details: "Details", reporter: "Your username (optional)",
+      reporterHint: "We only use what you enter here to investigate the report.",
+      submit: "Send report", sending: "Sending…",
+      sent: "Thank you. Your report was sent.", failed: "The report could not be sent. Please try again.",
+      mailOpened: "Your mail app was opened with the report. Press send there to finish.",
+      required: "Please fill in the required fields.",
+      whatHappensTitle: "What happens next",
+      step1: "Every report is reviewed by our moderators.",
+      step2: "We aim to review reports within 24 hours and remove offending users or content.",
+      step3: "You can block the player in the app at any time: Settings → Blocked players.",
+      urgent: "If someone is in immediate danger, contact your local emergency services.",
+      cats: { harassment: "Harassment or abuse", voice: "Abusive voice chat", name: "Offensive username or room name",
+              cheating: "Cheating or unfair play", spam: "Spam", other: "Other" }
+    },
+    ar: {
+      dir: "rtl", toggle: "English",
+      title: "الإبلاغ عن لاعب", lead: "أخبرنا عن السلوك المسيء أو الأسماء والغرف المسيئة أو الغش في لعبة الدومينو العربي.",
+      reportedName: "اسم اللاعب المُبلَّغ عنه أو منشئ الغرفة", reportedId: "معرّف اللاعب (يُملأ تلقائياً من التطبيق)",
+      room: "اسم الغرفة", code: "رمز الغرفة", category: "ماذا حدث؟",
+      details: "التفاصيل", reporter: "اسم المستخدم الخاص بك (اختياري)",
+      reporterHint: "نستخدم ما تدخله هنا فقط للتحقيق في البلاغ.",
+      submit: "إرسال البلاغ", sending: "جارٍ الإرسال…",
+      sent: "شكراً لك. تم إرسال بلاغك.", failed: "تعذر إرسال البلاغ. حاول مرة أخرى.",
+      mailOpened: "فُتح تطبيق البريد مع البلاغ. اضغط إرسال هناك لإتمامه.",
+      required: "يرجى ملء الحقول المطلوبة.",
+      whatHappensTitle: "ماذا يحدث بعد ذلك",
+      step1: "يراجع المشرفون كل بلاغ.",
+      step2: "نسعى لمراجعة البلاغات خلال ٢٤ ساعة وإزالة المستخدمين أو المحتوى المخالف.",
+      step3: "يمكنك حظر اللاعب في أي وقت من التطبيق: الإعدادات ← اللاعبون المحظورون.",
+      urgent: "إذا كان أحد في خطر مباشر فتواصل مع خدمات الطوارئ المحلية.",
+      cats: { harassment: "مضايقة أو إساءة", voice: "إساءة في الدردشة الصوتية", name: "اسم مستخدم أو غرفة مسيء",
+              cheating: "غش أو لعب غير عادل", spam: "إزعاج / رسائل مزعجة", other: "أخرى" }
+    }
+  };
+
+  const params = new URLSearchParams(location.search);
+  let lang = params.get("lang") === "ar" ? "ar" : "en";
+  const $ = id => document.getElementById(id);
+  const fields = ["reported_name", "reported_id", "room", "code", "reporter"];
+
+  function render() {
+    const t = T[lang];
+    document.documentElement.lang = lang;
+    document.documentElement.dir = t.dir;
+    document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t[el.dataset.i18n]; });
+    $("langToggle").textContent = t.toggle;
+    const select = $("category");
+    const current = select.value;
+    select.textContent = "";
+    Object.entries(t.cats).forEach(([value, label]) => {
+      const option = document.createElement("option");
+      option.value = value; option.textContent = label; select.appendChild(option);
+    });
+    if (current) select.value = current;
+  }
+
+  fields.forEach(name => { if (params.has(name)) $(name).value = params.get(name).slice(0, 100); });
+  $("langToggle").addEventListener("click", () => { lang = lang === "en" ? "ar" : "en"; render(); });
+  $("langToggle").addEventListener("keydown", e => { if (e.key === "Enter") $("langToggle").click(); });
+  render();
+
+  function setStatus(text, cls) { const s = $("status"); s.textContent = text; s.className = cls || ""; }
+
+  $("form").addEventListener("submit", async event => {
+    event.preventDefault();
+    const t = T[lang];
+    if (!$("reported_name").value.trim() || !$("details").value.trim()) { setStatus(t.required, "err"); return; }
+    if ($("website").value) return; // honeypot
+
+    const data = {
+      reported_name: $("reported_name").value.trim(), reported_id: $("reported_id").value.trim(),
+      room: $("room").value.trim(), code: $("code").value.trim(),
+      category: $("category").value, details: $("details").value.trim(),
+      reporter: $("reporter").value.trim(), language: lang, page: location.origin + location.pathname,
+      submitted_at: new Date().toISOString()
+    };
+
+    $("submit").disabled = true;
+    setStatus(t.sending);
+    try {
+      if (CONFIG.ENDPOINT) {
+        const response = await fetch(CONFIG.ENDPOINT, {
+          method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify(data)
+        });
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        setStatus(t.sent, "ok");
+        $("form").reset(); render();
+      } else {
+        const body = Object.entries(data).map(([k, v]) => k + ": " + v).join("\n");
+        location.href = "mailto:" + encodeURIComponent(CONFIG.EMAIL) +
+          "?subject=" + encodeURIComponent("Arabic Domino report: " + data.category) +
+          "&body=" + encodeURIComponent(body);
+        setStatus(t.mailOpened, "ok");
+      }
+    } catch (error) {
+      setStatus(t.failed, "err");
+    } finally {
+      $("submit").disabled = false;
+    }
+  });
+</script>
+</body>
+</html>
